@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Student - Digital Library</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Digital Library</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-link">📊 Dashboard</a>
+                <a href="add_book.html" class="nav-link">➕ Add Book</a>
+                <a href="add_student.html" class="nav-link active">👤 Add Student</a>
+                <a href="issue_book.html" class="nav-link">📤 Issue Book</a>
+                <a href="return_book.html" class="nav-link">📥 Return Book</a>
+                <a href="php/view_books.php" class="nav-link">📖 View Books</a>
+                <a href="php/view_issued.php" class="nav-link">📋 View Issued</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Register New Student</h1>
+                <p>Add a new student to the library system</p>
+            </div>
+
+            <div class="form-container">
+                <div class="form-card">
+                    <form id="studentForm" onsubmit="submitStudentForm(event)">
+                        <div class="form-group">
+                            <label for="studentId">Student ID *</label>
+                            <input type="text" id="studentId" name="studentId" required placeholder="Enter student ID">
+                            <span class="error-message" id="studentIdError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="name">Student Name *</label>
+                            <input type="text" id="name" name="name" required placeholder="Enter full name">
+                            <span class="error-message" id="nameError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address *</label>
+                            <input type="email" id="email" name="email" required placeholder="Enter email address">
+                            <span class="error-message" id="emailError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" name="phone" placeholder="Enter phone number">
+                            <span class="error-message" id="phoneError"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Register Student</button>
+                            <button type="reset" class="btn btn-secondary">Clear Form</button>
+                            <a href="index.html" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+
+                    <div id="successMessage" class="success-message" style="display: none;">
+                        ✓ Student registered successfully!
+                    </div>
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        function submitStudentForm(event) {
+            event.preventDefault();
+
+            // Clear previous messages
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            // Get form data
+            const studentId = document.getElementById('studentId').value.trim();
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            // Validate
+            if (!validateForm(studentId, name, email, phone)) {
+                return;
+            }
+
+            // Submit data
+            const formData = new FormData();
+            formData.append('studentId', studentId);
+            formData.append('name', name);
+            formData.append('email', email);
+            formData.append('phone', phone);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'php/add_student.php', true);
+            xhr.onload = function() {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    showSuccessMessage('Student registered successfully!');
+                    document.getElementById('studentForm').reset();
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                } else {
+                    showErrorMessage(response.message);
+                }
+            };
+            xhr.onerror = function() {
+                showErrorMessage('Error connecting to server');
+            };
+            xhr.send(formData);
+        }
+
+        function validateForm(studentId, name, email, phone) {
+            let isValid = true;
+
+            // Clear errors
+            document.getElementById('studentIdError').textContent = '';
+            document.getElementById('nameError').textContent = '';
+            document.getElementById('emailError').textContent = '';
+            document.getElementById('phoneError').textContent = '';
+
+            // Validate student ID
+            if (studentId.length < 3) {
+                document.getElementById('studentIdError').textContent = 'Student ID must be at least 3 characters';
+                isValid = false;
+            }
+
+            // Validate name
+            if (name.length < 3) {
+                document.getElementById('nameError').textContent = 'Name must be at least 3 characters';
+                isValid = false;
+            }
+
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email address';
+                isValid = false;
+            }
+
+            // Validate phone
+            if (phone && !/^\d{10,}$/.test(phone.replace(/\D/g, ''))) {
+                document.getElementById('phoneError').textContent = 'Please enter a valid phone number';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function showSuccessMessage(message) {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = '✓ ' + message;
+            msg.style.display = 'block';
+        }
+
+        function showErrorMessage(message) {
+            const msg = document.getElementById('errorMessage');
+            msg.textContent = '✗ ' + message;
+            msg.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

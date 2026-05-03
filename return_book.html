@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Book - Digital Library</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Digital Library</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-link">📊 Dashboard</a>
+                <a href="add_book.html" class="nav-link">➕ Add Book</a>
+                <a href="add_student.html" class="nav-link">👤 Add Student</a>
+                <a href="issue_book.html" class="nav-link">📤 Issue Book</a>
+                <a href="return_book.html" class="nav-link active">📥 Return Book</a>
+                <a href="php/view_books.php" class="nav-link">📖 View Books</a>
+                <a href="php/view_issued.php" class="nav-link">📋 View Issued</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Return Issued Book</h1>
+                <p>Record book return and calculate late fees if applicable</p>
+            </div>
+
+            <div class="form-container">
+                <div class="form-card">
+                    <form id="returnForm" onsubmit="submitReturnForm(event)">
+                        <div class="form-group">
+                            <label for="issueId">Issue ID *</label>
+                            <input type="text" id="issueId" name="issueId" required placeholder="Enter issue ID to search">
+                            <span class="error-message" id="issueIdError"></span>
+                            <div id="issueList" class="suggestions"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentName">Student Name (Auto-filled)</label>
+                            <input type="text" id="studentName" name="studentName" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookTitle">Book Title (Auto-filled)</label>
+                            <input type="text" id="bookTitle" name="bookTitle" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="issueDate">Issue Date (Auto-filled)</label>
+                            <input type="date" id="issueDate" name="issueDate" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="returnDate">Return Date *</label>
+                            <input type="date" id="returnDate" name="returnDate" required>
+                            <span class="error-message" id="returnDateError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Late Days & Fine (Auto-calculated)</label>
+                            <div class="info-group">
+                                <div class="info-item">
+                                    <label>Late Days:</label>
+                                    <input type="text" id="lateDays" readonly>
+                                </div>
+                                <div class="info-item">
+                                    <label>Fine (₹5/day):</label>
+                                    <input type="text" id="fine" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Return Book</button>
+                            <button type="reset" class="btn btn-secondary">Clear Form</button>
+                            <a href="index.html" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+
+                    <div id="successMessage" class="success-message" style="display: none;">
+                        ✓ Book returned successfully!
+                    </div>
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        // Set today's date as default
+        document.getElementById('returnDate').valueAsDate = new Date();
+
+        // Issue search
+        document.getElementById('issueId').addEventListener('input', function() {
+            const query = this.value;
+            if (query.length > 0) {
+                searchIssue(query);
+            } else {
+                document.getElementById('issueList').innerHTML = '';
+                clearIssueDetails();
+            }
+        });
+
+        // Return date change - calculate late days
+        document.getElementById('returnDate').addEventListener('change', function() {
+            calculateLateDays();
+        });
+
+        function searchIssue(query) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'php/search_issue.php?q=' + encodeURIComponent(query), true);
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const issues = JSON.parse(xhr.responseText);
+                    let html = '';
+                    if (issues.length > 0) {
+                        issues.forEach(issue => {
+                            html += `<div class="suggestion-item" onclick="selectIssue('${issue.id}', '${issue.studentName}', '${issue.bookTitle}', '${issue.issueDate}')">${issue.id} - ${issue.studentName} - ${issue.bookTitle}</div>`;
+                        });
+                    }
+                    document.getElementById('issueList').innerHTML = html;
+                }
+            };
+            xhr.send();
+        }
+
+        function selectIssue(id, studentName, bookTitle, issueDate) {
+            document.getElementById('issueId').value = id;
+            document.getElementById('studentName').value = studentName;
+            document.getElementById('bookTitle').value = bookTitle;
+            document.getElementById('issueDate').value = issueDate;
+            document.getElementById('issueList').innerHTML = '';
+            calculateLateDays();
+        }
+
+        function clearIssueDetails() {
+            document.getElementById('studentName').value = '';
+            document.getElementById('bookTitle').value = '';
+            document.getElementById('issueDate').value = '';
+            document.getElementById('lateDays').value = '';
+            document.getElementById('fine').value = '';
+        }
+
+        function calculateLateDays() {
+            const issueDate = new Date(document.getElementById('issueDate').value);
+            const returnDate = new Date(document.getElementById('returnDate').value);
+
+            if (issueDate && returnDate) {
+                const dueDate = new Date(issueDate);
+                dueDate.setDate(dueDate.getDate() + 7); // 7 days issue period
+
+                let lateDays = 0;
+                if (returnDate > dueDate) {
+                    lateDays = Math.floor((returnDate - dueDate) / (1000 * 60 * 60 * 24));
+                }
+
+                document.getElementById('lateDays').value = lateDays;
+                document.getElementById('fine').value = '₹' + (lateDays * 5);
+            }
+        }
+
+        function submitReturnForm(event) {
+            event.preventDefault();
+
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            const issueId = document.getElementById('issueId').value.trim();
+            const returnDate = document.getElementById('returnDate').value.trim();
+            const lateDays = parseInt(document.getElementById('lateDays').value) || 0;
+
+            if (!validateReturnForm(issueId, returnDate)) {
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('issueId', issueId);
+            formData.append('returnDate', returnDate);
+            formData.append('lateDays', lateDays);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'php/return.php', true);
+            xhr.onload = function() {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    let message = 'Book returned successfully!';
+                    if (lateDays > 0) {
+                        message += ` Late days: ${lateDays}, Fine: ₹${lateDays * 5}`;
+                    }
+                    showSuccessMessage(message);
+                    document.getElementById('returnForm').reset();
+                    document.getElementById('returnDate').valueAsDate = new Date();
+                    setTimeout(() => {
+                        window.location.href = 'php/view_issued.php';
+                    }, 1500);
+                } else {
+                    showErrorMessage(response.message);
+                }
+            };
+            xhr.onerror = function() {
+                showErrorMessage('Error connecting to server');
+            };
+            xhr.send(formData);
+        }
+
+        function validateReturnForm(issueId, returnDate) {
+            let isValid = true;
+
+            document.getElementById('issueIdError').textContent = '';
+            document.getElementById('returnDateError').textContent = '';
+
+            if (issueId === '') {
+                document.getElementById('issueIdError').textContent = 'Please select an issued book';
+                isValid = false;
+            }
+
+            if (returnDate === '') {
+                document.getElementById('returnDateError').textContent = 'Please select a return date';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function showSuccessMessage(message) {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = '✓ ' + message;
+            msg.style.display = 'block';
+        }
+
+        function showErrorMessage(message) {
+            const msg = document.getElementById('errorMessage');
+            msg.textContent = '✗ ' + message;
+            msg.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

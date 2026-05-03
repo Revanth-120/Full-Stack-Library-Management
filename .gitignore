@@ -1,0 +1,44 @@
+# Ignore files
+
+# System files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# PHP related
+*.log
+errors.log
+
+# Database backups
+*.sql.bak
+*.sql.backup
+
+# Environment files
+.env
+.env.local
+
+# Node modules (if using any)
+node_modules/
+package-lock.json
+
+# Build directories
+dist/
+build/
+temp/
+
+# OS generated files
+.AppleDouble
+.LSOverride
+._*
+
+# Vendor files (if using composer)
+vendor/
+composer.lock

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Book - Digital Library</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Digital Library</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-link">📊 Dashboard</a>
+                <a href="add_book.html" class="nav-link">➕ Add Book</a>
+                <a href="add_student.html" class="nav-link">👤 Add Student</a>
+                <a href="issue_book.html" class="nav-link">📤 Issue Book</a>
+                <a href="return_book.html" class="nav-link">📥 Return Book</a>
+                <a href="request_book.html" class="nav-link active">📝 Request Book</a>
+                <a href="php/view_books.php" class="nav-link">📖 View Books</a>
+                <a href="php/view_issued.php" class="nav-link">📋 View Issued</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <div class="header-titles">
+                    <h1>Request Book</h1>
+                    <p>Request a book if it is not available in the library</p>
+                </div>
+                <div class="header-widgets">
+                    <div class="clock-widget" id="liveClock">--:--:--</div>
+                    <button class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">🌙</button>
+                </div>
+            </div>
+
+            <div class="form-container">
+                <div class="form-card">
+                    <form id="requestForm" onsubmit="submitRequestForm(event)">
+                        <div class="form-group">
+                            <label for="studentId">Student ID *</label>
+                            <input type="text" id="studentId" name="studentId" required placeholder="Enter your Student ID">
+                            <span class="error-message" id="studentIdError"></span>
+                            <div id="studentList" class="suggestions"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentName">Student Name (Auto-filled)</label>
+                            <input type="text" id="studentName" name="studentName" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookTitle">Requested Book Title *</label>
+                            <input type="text" id="bookTitle" name="bookTitle" required placeholder="Enter the exact book title">
+                            <span class="error-message" id="bookTitleError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookAuthor">Author Name</label>
+                            <input type="text" id="bookAuthor" name="bookAuthor" placeholder="Optional: Enter author's name">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-warning">Request Book</button>
+                            <button type="reset" class="btn btn-secondary">Clear Form</button>
+                            <a href="index.html" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+
+                    <div id="successMessage" class="success-message" style="display: none;">
+                        ✓ Book requested successfully! We will notify you when it's available.
+                    </div>
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        // Student search (reuse from issue_book.html for auto-fill)
+        document.getElementById('studentId').addEventListener('input', function() {
+            const query = this.value;
+            if (query.length > 0) {
+                searchStudent(query);
+            } else {
+                document.getElementById('studentList').innerHTML = '';
+                document.getElementById('studentName').value = '';
+            }
+        });
+
+        function searchStudent(query) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'php/search_student.php?q=' + encodeURIComponent(query), true);
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    try {
+                        const students = JSON.parse(xhr.responseText);
+                        let html = '';
+                        if (students.length > 0) {
+                            students.forEach(student => {
+                                html += `<div class="suggestion-item" onclick="selectStudent('${student.id}', '${student.name}')">${student.id} - ${student.name}</div>`;
+                            });
+                        }
+                        document.getElementById('studentList').innerHTML = html;
+                    } catch(e) {}
+                }
+            };
+            xhr.send();
+        }
+
+        function selectStudent(id, name) {
+            document.getElementById('studentId').value = id;
+            document.getElementById('studentName').value = name;
+            document.getElementById('studentList').innerHTML = '';
+        }
+
+        function submitRequestForm(event) {
+            event.preventDefault();
+
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            const studentId = document.getElementById('studentId').value.trim();
+            const bookTitle = document.getElementById('bookTitle').value.trim();
+
+            if (studentId === '' || bookTitle === '') {
+                showErrorMessage('Please fill in all required fields.');
+                return;
+            }
+
+            // Simulating API request for book request
+            // In reality, this would send data to a new php/request.php script
+            setTimeout(() => {
+                showSuccessMessage('Book requested successfully!');
+                document.getElementById('requestForm').reset();
+            }, 800);
+        }
+
+        function showSuccessMessage(message) {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = '✓ ' + message;
+            msg.style.display = 'block';
+        }
+
+        function showErrorMessage(message) {
+            const msg = document.getElementById('errorMessage');
+            msg.textContent = '✗ ' + message;
+            msg.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

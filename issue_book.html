@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Issue Book - Digital Library</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>📚 Digital Library</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-link">📊 Dashboard</a>
+                <a href="add_book.html" class="nav-link">➕ Add Book</a>
+                <a href="add_student.html" class="nav-link">👤 Add Student</a>
+                <a href="issue_book.html" class="nav-link active">📤 Issue Book</a>
+                <a href="return_book.html" class="nav-link">📥 Return Book</a>
+                <a href="php/view_books.php" class="nav-link">📖 View Books</a>
+                <a href="php/view_issued.php" class="nav-link">📋 View Issued</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Issue Book to Student</h1>
+                <p>Record book issuance to students</p>
+            </div>
+
+            <div class="form-container">
+                <div class="form-card">
+                    <form id="issueForm" onsubmit="submitIssueForm(event)">
+                        <div class="form-group">
+                            <label for="studentId">Student ID *</label>
+                            <input type="text" id="studentId" name="studentId" required placeholder="Enter or search student ID">
+                            <span class="error-message" id="studentIdError"></span>
+                            <div id="studentList" class="suggestions"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentName">Student Name (Auto-filled)</label>
+                            <input type="text" id="studentName" name="studentName" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookId">Book ID *</label>
+                            <input type="text" id="bookId" name="bookId" required placeholder="Enter or search book ID">
+                            <span class="error-message" id="bookIdError"></span>
+                            <div id="bookList" class="suggestions"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="bookTitle">Book Title (Auto-filled)</label>
+                            <input type="text" id="bookTitle" name="bookTitle" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="issueDate">Issue Date *</label>
+                            <input type="date" id="issueDate" name="issueDate" required>
+                            <span class="error-message" id="issueDateError"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Issue Book</button>
+                            <button type="reset" class="btn btn-secondary">Clear Form</button>
+                            <a href="index.html" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+
+                    <div id="successMessage" class="success-message" style="display: none;">
+                        ✓ Book issued successfully!
+                    </div>
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        // Set today's date as default
+        document.getElementById('issueDate').valueAsDate = new Date();
+
+        // Student search
+        document.getElementById('studentId').addEventListener('input', function() {
+            const query = this.value;
+            if (query.length > 0) {
+                searchStudent(query);
+            } else {
+                document.getElementById('studentList').innerHTML = '';
+                document.getElementById('studentName').value = '';
+            }
+        });
+
+        // Book search
+        document.getElementById('bookId').addEventListener('input', function() {
+            const query = this.value;
+            if (query.length > 0) {
+                searchBook(query);
+            } else {
+                document.getElementById('bookList').innerHTML = '';
+                document.getElementById('bookTitle').value = '';
+            }
+        });
+
+        function searchStudent(query) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'php/search_student.php?q=' + encodeURIComponent(query), true);
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const students = JSON.parse(xhr.responseText);
+                    let html = '';
+                    if (students.length > 0) {
+                        students.forEach(student => {
+                            html += `<div class="suggestion-item" onclick="selectStudent('${student.id}', '${student.name}')">${student.id} - ${student.name}</div>`;
+                        });
+                    }
+                    document.getElementById('studentList').innerHTML = html;
+                }
+            };
+            xhr.send();
+        }
+
+        function searchBook(query) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', 'php/search_book.php?q=' + encodeURIComponent(query), true);
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const books = JSON.parse(xhr.responseText);
+                    let html = '';
+                    if (books.length > 0) {
+                        books.forEach(book => {
+                            html += `<div class="suggestion-item" onclick="selectBook('${book.id}', '${book.title}')">${book.id} - ${book.title}</div>`;
+                        });
+                    }
+                    document.getElementById('bookList').innerHTML = html;
+                }
+            };
+            xhr.send();
+        }
+
+        function selectStudent(id, name) {
+            document.getElementById('studentId').value = id;
+            document.getElementById('studentName').value = name;
+            document.getElementById('studentList').innerHTML = '';
+        }
+
+        function selectBook(id, title) {
+            document.getElementById('bookId').value = id;
+            document.getElementById('bookTitle').value = title;
+            document.getElementById('bookList').innerHTML = '';
+        }
+
+        function submitIssueForm(event) {
+            event.preventDefault();
+
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            const studentId = document.getElementById('studentId').value.trim();
+            const bookId = document.getElementById('bookId').value.trim();
+            const issueDate = document.getElementById('issueDate').value.trim();
+
+            if (!validateIssueForm(studentId, bookId, issueDate)) {
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('studentId', studentId);
+            formData.append('bookId', bookId);
+            formData.append('issueDate', issueDate);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'php/issue.php', true);
+            xhr.onload = function() {
+                const response = JSON.parse(xhr.responseText);
+                if (response.success) {
+                    showSuccessMessage('Book issued successfully!');
+                    document.getElementById('issueForm').reset();
+                    document.getElementById('issueDate').valueAsDate = new Date();
+                    setTimeout(() => {
+                        window.location.href = 'php/view_issued.php';
+                    }, 1500);
+                } else {
+                    showErrorMessage(response.message);
+                }
+            };
+            xhr.onerror = function() {
+                showErrorMessage('Error connecting to server');
+            };
+            xhr.send(formData);
+        }
+
+        function validateIssueForm(studentId, bookId, issueDate) {
+            let isValid = true;
+
+            document.getElementById('studentIdError').textContent = '';
+            document.getElementById('bookIdError').textContent = '';
+            document.getElementById('issueDateError').textContent = '';
+
+            if (studentId === '') {
+                document.getElementById('studentIdError').textContent = 'Please select a student';
+                isValid = false;
+            }
+
+            if (bookId === '') {
+                document.getElementById('bookIdError').textContent = 'Please select a book';
+                isValid = false;
+            }
+
+            if (issueDate === '') {
+                document.getElementById('issueDateError').textContent = 'Please select an issue date';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function showSuccessMessage(message) {
+            const msg = document.getElementById('successMessage');
+            msg.textContent = '✓ ' + message;
+            msg.style.display = 'block';
+        }
+
+        function showErrorMessage(message) {
+            const msg = document.getElementById('errorMessage');
+            msg.textContent = '✗ ' + message;
+            msg.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
